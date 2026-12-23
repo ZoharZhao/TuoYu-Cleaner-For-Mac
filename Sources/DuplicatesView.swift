@@ -103,6 +103,7 @@ struct DuplicatesView: View {
                     Label(loc.t("移除选中的副本", "Remove Selected"), systemImage: "trash")
                 }
                 .buttonStyle(.borderedProminent)
+                .tint(.red)
                 .pointerCursor()
                 .disabled(model.selectedDups.isEmpty || model.isScanningDups)
             }

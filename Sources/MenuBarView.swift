@@ -47,6 +47,7 @@ struct MenuBarView: View {
         }
         .padding(14)
         .frame(width: 344)
+        .tint(AppTheme.green)
         .onAppear {
             model.start()
             model.refreshNow()
@@ -166,9 +167,10 @@ struct MenuBarView: View {
             }
             .padding(.vertical, 6)
             .padding(.horizontal, 6)
+            .foregroundStyle(openHover ? Color.white : Color.primary)
             .background(
-                RoundedRectangle(cornerRadius: 6)
-                    .fill(openHover ? Color.primary.opacity(0.07) : Color.clear)
+                RoundedRectangle(cornerRadius: AppTheme.cornerRadius)
+                    .fill(openHover ? AppTheme.green : Color.clear)
             )
             .contentShape(Rectangle())
         }
@@ -197,9 +199,10 @@ struct MenuBarView: View {
             }
             .padding(.vertical, 6)
             .padding(.horizontal, 6)
+            .foregroundStyle(quitHover ? Color.white : Color.primary)
             .background(
-                RoundedRectangle(cornerRadius: 6)
-                    .fill(quitHover ? Color.primary.opacity(0.07) : Color.clear)
+                RoundedRectangle(cornerRadius: AppTheme.cornerRadius)
+                    .fill(quitHover ? AppTheme.green : Color.clear)
             )
             .contentShape(Rectangle())
         }
@@ -232,65 +235,51 @@ struct AppUsageRow: View {
     @EnvironmentObject var loc: LocalizationManager
     let usage: AppUsage
     @State private var rowHover = false
-    @State private var buttonHover = false
     @State private var showConfirm = false
 
     var body: some View {
-        HStack(spacing: 8) {
-            Image(nsImage: usage.icon)
-                .resizable()
-                .frame(width: 20, height: 20)
-            Text(usage.name)
-                .font(.system(size: 12))
-                .lineLimit(1)
-            Spacer(minLength: 4)
-            Text(humanBinary(Int64(usage.memory)))
-                .font(.system(size: 11, design: .monospaced))
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
+        ZStack {
+            RoundedRectangle(cornerRadius: AppTheme.cornerRadius)
+                .fill(rowHover ? AppTheme.green : Color.clear)
 
-            Button {
-                showConfirm = true
-            } label: {
+            HStack(spacing: 8) {
+                Image(nsImage: usage.icon)
+                    .resizable()
+                    .frame(width: 20, height: 20)
+                Text(usage.name)
+                    .font(.system(size: 12))
+                    .foregroundStyle(rowHover ? Color.white : Color.primary)
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                Text(humanBinary(Int64(usage.memory)))
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundStyle(rowHover ? Color.white.opacity(0.9) : Color.secondary)
+                    .monospacedDigit()
+
                 Text(loc.t("强退", "Force Quit"))
                     .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Color.white)
                     .padding(.horizontal, 9)
                     .padding(.vertical, 3)
                     .background(
-                        RoundedRectangle(cornerRadius: 6)
-                            .fill(Color.red.opacity(buttonHover ? 0.22 : 0.12))
+                        RoundedRectangle(cornerRadius: AppTheme.cornerRadius)
+                            .fill(Color(red: 1.0, green: 0.23, blue: 0.19))
                     )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 6)
-                            .stroke(Color.red.opacity(0.38), lineWidth: 1)
-                    )
-                    .contentShape(RoundedRectangle(cornerRadius: 6))
+                    .contentShape(RoundedRectangle(cornerRadius: AppTheme.cornerRadius))
+                    .onTapGesture { showConfirm = true }
+                    .pointerCursor()
+                    .popover(isPresented: $showConfirm, attachmentAnchor: .rect(.bounds), arrowEdge: .trailing) {
+                        ForceQuitPopconfirm(usage: usage) {
+                            showConfirm = false
+                            model.forceQuit(usage)
+                        } onCancel: {
+                            showConfirm = false
+                        }
+                    }
             }
-            .buttonStyle(.plain)
-            .onHover { hovering in
-                buttonHover = hovering
-                if hovering {
-                    NSCursor.pointingHand.set()
-                } else {
-                    NSCursor.arrow.set()
-                }
-            }
-            .popover(isPresented: $showConfirm, attachmentAnchor: .rect(.bounds), arrowEdge: .trailing) {
-                ForceQuitPopconfirm(usage: usage) {
-                    showConfirm = false
-                    model.forceQuit(usage)
-                } onCancel: {
-                    showConfirm = false
-                }
-            }
+            .padding(.vertical, 4)
+            .padding(.horizontal, 5)
         }
-        .padding(.vertical, 4)
-        .padding(.horizontal, 5)
-        .background(
-            RoundedRectangle(cornerRadius: 6)
-                .fill(rowHover ? Color.primary.opacity(0.07) : Color.clear)
-        )
         .onHover { hovering in
             rowHover = hovering
         }
@@ -324,9 +313,13 @@ struct ForceQuitPopconfirm: View {
                     onCancel()
                 } label: {
                     Text(loc.t("取消", "Cancel"))
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .contentShape(Rectangle())
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+                .buttonStyle(.plain)
                 .pointerCursor()
 
                 Button {
@@ -356,7 +349,7 @@ struct MemoryGraphView: View {
             let w = geo.size.width
             let h = geo.size.height
             ZStack {
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: AppTheme.cornerRadius)
                     .fill(Color(nsColor: .controlBackgroundColor))
 
                 Path { p in
@@ -367,7 +360,7 @@ struct MemoryGraphView: View {
                     }
                 }
                 .stroke(Color.secondary.opacity(0.12), lineWidth: 1)
-                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.cornerRadius))
 
                 if history.count > 1 {
                     let offset = maxSamples - history.count
@@ -392,13 +385,13 @@ struct MemoryGraphView: View {
                             endPoint: .bottom
                         )
                     )
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.cornerRadius))
 
                     Path { p in
                         p.addLines(points)
                     }
                     .stroke(color, style: StrokeStyle(lineWidth: 1.6, lineJoin: .round))
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.cornerRadius))
                 }
             }
         }

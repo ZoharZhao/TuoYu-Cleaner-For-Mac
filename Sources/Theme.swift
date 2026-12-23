@@ -133,3 +133,10 @@ enum AppMeta {
 
     static let attribution = "版权所有 © 2026 托予"
 }
+
+enum AppTheme {
+    /// 托予图标的微信绿
+    static let green = Color(red: 7.0 / 255.0, green: 193.0 / 255.0, blue: 96.0 / 255.0)
+    /// 全局统一圆角弧度
+    static let cornerRadius: CGFloat = 10
+}

@@ -143,13 +143,14 @@ struct ContentView: View {
                     .padding(.vertical, 7)
             }
         }
+        .tint(AppTheme.green)
         .overlay(alignment: .bottom) {
             if let msg = model.toast {
                 Text(msg)
                     .font(.callout.weight(.medium))
                     .padding(.horizontal, 18)
                     .padding(.vertical, 10)
-                    .background(.regularMaterial, in: Capsule())
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: AppTheme.cornerRadius))
                     .shadow(color: .black.opacity(0.18), radius: 10, y: 3)
                     .padding(.bottom, 22)
                     .transition(.opacity)
@@ -227,16 +228,12 @@ struct SidebarView: View {
                     .padding(.vertical, 8)
                     .padding(.horizontal, 10)
                     .background(
-                        RoundedRectangle(cornerRadius: 8)
-                            .fill(tab == t ? Color.accentColor.opacity(0.15) : Color.clear)
+                        RoundedRectangle(cornerRadius: AppTheme.cornerRadius)
+                            .fill(tab == t ? AppTheme.green : Color.clear)
                     )
-                    .contentShape(RoundedRectangle(cornerRadius: 8))
+                    .contentShape(RoundedRectangle(cornerRadius: AppTheme.cornerRadius))
                     .fontWeight(tab == t ? .bold : .regular)
-                    .foregroundStyle(
-                        tab == t
-                            ? (colorScheme == .dark ? Color.white : Color.accentColor)
-                            : Color.primary
-                    )
+                    .foregroundStyle(tab == t ? Color.white : Color.primary)
                 }
                 .buttonStyle(.plain)
                 .focusable(false)
@@ -333,19 +330,19 @@ struct SidebarView: View {
             Spacer(minLength: 2)
             Image(systemName: "chevron.up.chevron.down")
                 .font(.system(size: 8, weight: .semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(AppTheme.green)
         }
         .padding(.horizontal, 8)
         .frame(width: 124, height: 24)
         .background(
-            RoundedRectangle(cornerRadius: 6)
+            RoundedRectangle(cornerRadius: AppTheme.cornerRadius)
                 .fill(Color(nsColor: .controlBackgroundColor))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 6)
+            RoundedRectangle(cornerRadius: AppTheme.cornerRadius)
                 .stroke(Color.secondary.opacity(0.28), lineWidth: 1)
         )
-        .contentShape(RoundedRectangle(cornerRadius: 6))
+        .contentShape(RoundedRectangle(cornerRadius: AppTheme.cornerRadius))
     }
 
     @ViewBuilder
@@ -353,6 +350,7 @@ struct SidebarView: View {
         HStack(spacing: 6) {
             Image(systemName: "checkmark")
                 .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(AppTheme.green)
                 .opacity(selected ? 1 : 0)
                 .frame(width: 12)
             Text(title)
@@ -365,8 +363,8 @@ struct SidebarView: View {
         .frame(width: 120, alignment: .leading)
         .contentShape(Rectangle())
         .background(
-            RoundedRectangle(cornerRadius: 5)
-                .fill(selected ? Color.accentColor.opacity(0.15) : Color.clear)
+            RoundedRectangle(cornerRadius: AppTheme.cornerRadius)
+                .fill(selected ? AppTheme.green.opacity(0.16) : Color.clear)
         )
     }
 }
@@ -409,7 +407,7 @@ struct SmartView: View {
                         value: human(model.junkTotal),
                         subtitle: loc.t("\(model.junkItems.count) 项可清理", "\(model.junkItems.count) items to clean"),
                         icon: "trash.fill",
-                        color: .orange
+                        color: AppTheme.green
                     ) {
                         tab = .junk
                     }
@@ -418,7 +416,7 @@ struct SmartView: View {
                         value: human(model.largeTotal),
                         subtitle: loc.t("\(model.largeFiles.count) 个文件", "\(model.largeFiles.count) files"),
                         icon: "doc.fill",
-                        color: .blue
+                        color: AppTheme.green
                     ) {
                         tab = .large
                     }
@@ -427,7 +425,7 @@ struct SmartView: View {
                         value: human(model.duplicateWasted),
                         subtitle: model.dupGroups.isEmpty ? loc.t("尚未扫描", "Not scanned yet") : loc.t("\(model.dupGroups.count) 组", "\(model.dupGroups.count) groups"),
                         icon: "doc.on.doc.fill",
-                        color: .purple
+                        color: AppTheme.green
                     ) {
                         tab = .duplicates
                         if model.dupGroups.isEmpty && !model.isScanningDups {
@@ -439,7 +437,7 @@ struct SmartView: View {
                         value: "\(model.apps.count)",
                         subtitle: loc.t("可卸载并清理残留", "Uninstall and remove leftovers"),
                         icon: "square.grid.2x2.fill",
-                        color: .green
+                        color: AppTheme.green
                     ) {
                         tab = .apps
                     }
@@ -473,7 +471,7 @@ struct SmartView: View {
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(
-                    RoundedRectangle(cornerRadius: 12)
+                    RoundedRectangle(cornerRadius: AppTheme.cornerRadius)
                         .fill(Color(nsColor: .controlBackgroundColor))
                 )
 
@@ -489,7 +487,7 @@ struct SmartView: View {
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(
-                    RoundedRectangle(cornerRadius: 12)
+                    RoundedRectangle(cornerRadius: AppTheme.cornerRadius)
                         .fill(Color(nsColor: .controlBackgroundColor))
                 )
             }
@@ -532,11 +530,11 @@ struct StatCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
             .background(
-                RoundedRectangle(cornerRadius: 14)
+                RoundedRectangle(cornerRadius: AppTheme.cornerRadius)
                     .fill(Color(nsColor: .controlBackgroundColor))
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 14)
+                RoundedRectangle(cornerRadius: AppTheme.cornerRadius)
                     .stroke(Color.secondary.opacity(0.15))
             )
         }

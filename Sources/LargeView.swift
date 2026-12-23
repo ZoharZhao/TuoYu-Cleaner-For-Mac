@@ -99,6 +99,7 @@ struct LargeView: View {
                     Label(loc.t("移到废纸篓", "Move to Trash"), systemImage: "trash")
                 }
                 .buttonStyle(.borderedProminent)
+                .tint(.red)
                 .pointerCursor()
                 .disabled(model.selectedLarge.isEmpty || model.isScanning)
             }

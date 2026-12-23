@@ -43,29 +43,14 @@ struct AppsView: View {
                     }
                     .padding(8)
                     Divider()
-                    List(selection: $model.selectedApp) {
-                        ForEach(filteredApps) { app in
-                            HStack(spacing: 10) {
-                                Image(nsImage: NSWorkspace.shared.icon(forFile: app.url.path))
-                                    .resizable()
-                                    .frame(width: 28, height: 28)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(app.name).lineLimit(1)
-                                    Text(app.bundleID ?? "—")
-                                        .font(.caption2)
-                                        .foregroundStyle(.secondary)
-                                        .lineLimit(1)
-                                }
-                                Spacer()
-                                Text(human(app.size))
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .monospacedDigit()
+                    ScrollView {
+                        LazyVStack(spacing: 2) {
+                            ForEach(filteredApps) { app in
+                                AppListRow(app: app)
                             }
-                            .padding(.vertical, 3)
-                            .tag(app)
-                            .pointerCursor()
                         }
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 4)
                     }
                 }
                 .frame(minWidth: 300, idealWidth: 340, maxWidth: 420)
@@ -187,7 +172,7 @@ struct AppsView: View {
                     }
                     .padding(12)
                     .background(
-                        RoundedRectangle(cornerRadius: 10)
+                        RoundedRectangle(cornerRadius: AppTheme.cornerRadius)
                             .fill(Color(nsColor: .controlBackgroundColor))
                     )
                 }
@@ -200,6 +185,7 @@ struct AppsView: View {
                         Label(loc.t("卸载应用及所选残留", "Uninstall App and Selected Leftovers"), systemImage: "trash")
                     }
                     .buttonStyle(.borderedProminent)
+                    .tint(.red)
                     .controlSize(.large)
                     .pointerCursor()
                     .disabled(model.isScanning)
@@ -207,5 +193,52 @@ struct AppsView: View {
             }
             .padding(20)
         }
+    }
+}
+
+
+struct AppListRow: View {
+    @EnvironmentObject var model: AppModel
+    let app: AppInfo
+    @State private var hovering = false
+
+    private var selected: Bool {
+        model.selectedApp?.id == app.id
+    }
+
+    var body: some View {
+        Button {
+            model.selectedApp = app
+        } label: {
+            HStack(spacing: 10) {
+                Image(nsImage: NSWorkspace.shared.icon(forFile: app.url.path))
+                    .resizable()
+                    .frame(width: 28, height: 28)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(app.name)
+                        .foregroundStyle(selected ? Color.white : Color.primary)
+                        .lineLimit(1)
+                    Text(app.bundleID ?? "—")
+                        .font(.caption2)
+                        .foregroundStyle(selected ? Color.white.opacity(0.85) : Color.secondary)
+                        .lineLimit(1)
+                }
+                Spacer()
+                Text(human(app.size))
+                    .font(.caption)
+                    .foregroundStyle(selected ? Color.white.opacity(0.85) : Color.secondary)
+                    .monospacedDigit()
+            }
+            .padding(.vertical, 5)
+            .padding(.horizontal, 8)
+            .background(
+                RoundedRectangle(cornerRadius: AppTheme.cornerRadius)
+                    .fill(selected ? AppTheme.green : (hovering ? AppTheme.green.opacity(0.12) : Color.clear))
+            )
+            .contentShape(RoundedRectangle(cornerRadius: AppTheme.cornerRadius))
+        }
+        .buttonStyle(.plain)
+        .pointerCursor()
+        .onHover { hovering = $0 }
     }
 }

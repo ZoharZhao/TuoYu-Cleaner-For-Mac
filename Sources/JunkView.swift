@@ -80,6 +80,7 @@ struct JunkView: View {
                     Label(loc.t("清理选中项", "Clean Selected"), systemImage: "trash")
                 }
                 .buttonStyle(.borderedProminent)
+                .tint(.red)
                 .pointerCursor()
                 .disabled(model.selectedJunk.isEmpty || model.isScanning)
             }
