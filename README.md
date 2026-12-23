@@ -1,5 +1,9 @@
 # 托予净化 (TuoYu Cleaner)
 
+<p align="center">
+  <img src="Assets/AppIcon-1024.png" width="128" alt="TuoYu Cleaner icon">
+</p>
+
 一个用 SwiftUI 从零编写的本地 macOS 清理与系统监控工具。中文名“托予净化”，英文名 TuoYu Cleaner；不包含任何第三方商业代码，不联网、无遥测、无需登录账号。
 
 - 仓库：https://github.com/ZoharZhao/TuoYu-Cleaner-For-Mac
