@@ -90,3 +90,7 @@ Info.plist
 build.sh
 Assets/                应用图标与菜单栏图标资源
 ```
+
+## 许可证
+
+本项目采用 [MIT License](LICENSE)。
