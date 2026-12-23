@@ -3,7 +3,10 @@ import AppKit
 
 struct MenuBarView: View {
     @EnvironmentObject var model: MenuBarModel
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.dismiss) private var dismissPanel
     @State private var quitHover = false
+    @State private var openHover = false
 
     private var pressureColor: Color {
         switch model.pressureLevel {
@@ -33,6 +36,7 @@ struct MenuBarView: View {
             Divider()
             appsSection
             Divider()
+            openWindowButton
             quitButton
         }
         .padding(14)
@@ -134,6 +138,48 @@ struct MenuBarView: View {
         }
     }
 
+    private func openMainWindow() {
+        NSApp.activate(ignoringOtherApps: true)
+        if let window = NSApp.windows.first(where: { $0.title == "托予净化" && $0.styleMask.contains(.titled) }) {
+            if window.isMiniaturized { window.deminiaturize(nil) }
+            window.makeKeyAndOrderFront(nil)
+        } else {
+            openWindow(id: "main")
+        }
+        dismissPanel()
+    }
+
+    private var openWindowButton: some View {
+        Button {
+            openMainWindow()
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "macwindow")
+                Text("打开面板")
+                Spacer()
+            }
+            .padding(.vertical, 6)
+            .padding(.horizontal, 6)
+            .background(
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(openHover ? Color.primary.opacity(0.07) : Color.clear)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .font(.system(size: 13, weight: .medium))
+        .focusable(false)
+        .focusEffectDisabled()
+        .onHover { hovering in
+            openHover = hovering
+            if hovering {
+                NSCursor.pointingHand.set()
+            } else {
+                NSCursor.arrow.set()
+            }
+        }
+    }
+
     private var quitButton: some View {
         Button {
             NSApp.terminate(nil)
@@ -153,6 +199,8 @@ struct MenuBarView: View {
         }
         .buttonStyle(.plain)
         .font(.system(size: 13, weight: .medium))
+        .focusable(false)
+        .focusEffectDisabled()
         .onHover { hovering in
             quitHover = hovering
             if hovering {

@@ -48,7 +48,7 @@ struct TuoYuCleanerApp: App {
     }
 
     var body: some Scene {
-        WindowGroup("托予净化") {
+        WindowGroup("托予净化", id: "main") {
             ContentView()
                 .environmentObject(model)
                 .frame(minWidth: 1000, minHeight: 660)
