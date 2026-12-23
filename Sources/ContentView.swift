@@ -195,6 +195,8 @@ struct SidebarView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Binding var tab: SidebarTab
     @Binding var appearance: AppearanceMode
+    @State private var showThemeMenu = false
+    @State private var showLanguageMenu = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -251,34 +253,62 @@ struct SidebarView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .frame(width: 52, alignment: .leading)
-                    Picker("主题", selection: $appearance) {
-                        ForEach(AppearanceMode.allCases) { mode in
-                            Text(mode.title(en: loc.isEnglish)).tag(mode)
-                        }
+                    Button {
+                        showThemeMenu.toggle()
+                    } label: {
+                        dropdownLabel(appearance.title(en: loc.isEnglish))
                     }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                    .frame(width: 124, alignment: .leading)
-                    .focusable(false)
-                    .focusEffectDisabled()
+                    .buttonStyle(.plain)
                     .pointerCursor()
+                    .popover(isPresented: $showThemeMenu, attachmentAnchor: .rect(.bounds), arrowEdge: .bottom) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            ForEach(AppearanceMode.allCases) { mode in
+                                Button {
+                                    appearance = mode
+                                    showThemeMenu = false
+                                } label: {
+                                    optionRow(
+                                        title: mode.title(en: loc.isEnglish),
+                                        selected: mode == appearance
+                                    )
+                                }
+                                .buttonStyle(.plain)
+                                .pointerCursor()
+                            }
+                        }
+                        .padding(6)
+                    }
                 }
                 HStack(spacing: 8) {
                     Text(loc.t("语言", "Language"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .frame(width: 52, alignment: .leading)
-                    Picker("语言", selection: $loc.language) {
-                        ForEach(AppLanguage.allCases) { lang in
-                            Text(lang.nativeTitle).tag(lang)
-                        }
+                    Button {
+                        showLanguageMenu.toggle()
+                    } label: {
+                        dropdownLabel(loc.language.nativeTitle)
                     }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                    .frame(width: 124, alignment: .leading)
-                    .focusable(false)
-                    .focusEffectDisabled()
+                    .buttonStyle(.plain)
                     .pointerCursor()
+                    .popover(isPresented: $showLanguageMenu, attachmentAnchor: .rect(.bounds), arrowEdge: .bottom) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            ForEach(AppLanguage.allCases) { lang in
+                                Button {
+                                    loc.language = lang
+                                    showLanguageMenu = false
+                                } label: {
+                                    optionRow(
+                                        title: lang.nativeTitle,
+                                        selected: lang == loc.language
+                                    )
+                                }
+                                .buttonStyle(.plain)
+                                .pointerCursor()
+                            }
+                        }
+                        .padding(6)
+                    }
                 }
                 Text(loc.t(
                     "所有清理默认移入废纸篓，可随时恢复。\n“废纸篓”分类会永久删除。",
@@ -292,6 +322,52 @@ struct SidebarView: View {
         }
         .frame(width: 210)
         .background(Color(nsColor: .windowBackgroundColor))
+    }
+
+    @ViewBuilder
+    private func dropdownLabel(_ text: String) -> some View {
+        HStack(spacing: 4) {
+            Text(text)
+                .font(.system(size: 12))
+                .lineLimit(1)
+            Spacer(minLength: 2)
+            Image(systemName: "chevron.up.chevron.down")
+                .font(.system(size: 8, weight: .semibold))
+                .foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 8)
+        .frame(width: 124, height: 24)
+        .background(
+            RoundedRectangle(cornerRadius: 6)
+                .fill(Color(nsColor: .controlBackgroundColor))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 6)
+                .stroke(Color.secondary.opacity(0.28), lineWidth: 1)
+        )
+        .contentShape(RoundedRectangle(cornerRadius: 6))
+    }
+
+    @ViewBuilder
+    private func optionRow(title: String, selected: Bool) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: "checkmark")
+                .font(.system(size: 10, weight: .semibold))
+                .opacity(selected ? 1 : 0)
+                .frame(width: 12)
+            Text(title)
+                .font(.system(size: 12))
+                .lineLimit(1)
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 5)
+        .padding(.horizontal, 8)
+        .frame(width: 120, alignment: .leading)
+        .contentShape(Rectangle())
+        .background(
+            RoundedRectangle(cornerRadius: 5)
+                .fill(selected ? Color.accentColor.opacity(0.15) : Color.clear)
+        )
     }
 }
 
