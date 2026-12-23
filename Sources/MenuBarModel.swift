@@ -108,9 +108,9 @@ final class MenuBarModel: ObservableObject {
         if !ok {
             let err = NSAlert()
             err.alertStyle = .warning
-            err.messageText = "无法强制退出 “\(usage.name)”"
-            err.informativeText = "该进程可能已经退出，或当前账号没有权限。"
-            err.addButton(withTitle: "好")
+            err.messageText = L10n.t("无法强制退出 “\(usage.name)”", "Couldn’t force quit “\(usage.name)”")
+            err.informativeText = L10n.t("该进程可能已经退出，或当前账号没有权限。", "The process may have already quit, or you don’t have permission.")
+            err.addButton(withTitle: L10n.t("好", "OK"))
             NSApp.activate(ignoringOtherApps: true)
             err.runModal()
         }

@@ -199,13 +199,13 @@ struct CleanScanner {
         for (_, urls) in candidates {
             for u in urls {
                 done += 1
-                if done % 25 == 0 { progress("正在校验内容 \(done)/\(total)…") }
+                if done % 25 == 0 { progress(L10n.t("正在校验内容 \(done)/\(total)…", "Checking content \(done)/\(total)…")) }
                 if let h = sha256(u) {
                     byHash[h, default: []].append(u)
                 }
             }
         }
-        progress("正在整理结果…")
+        progress(L10n.t("正在整理结果…", "Organizing results…"))
 
         var groups: [DupGroup] = []
         for (_, urls) in byHash where urls.count > 1 {

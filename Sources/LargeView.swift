@@ -3,22 +3,26 @@ import AppKit
 
 struct LargeView: View {
     @EnvironmentObject var model: AppModel
+    @EnvironmentObject var loc: LocalizationManager
     @State private var showConfirm = false
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(alignment: .bottom) {
                 PageHeader(
-                    title: "大文件",
-                    subtitle: "大于 100 MB 的文件 · 共 \(model.largeFiles.count) 个（\(human(model.largeTotal))）"
+                    title: loc.t("大文件", "Large Files"),
+                    subtitle: loc.t(
+                        "大于 100 MB 的文件 · 共 \(model.largeFiles.count) 个（\(human(model.largeTotal))）",
+                        "Files over 100 MB · \(model.largeFiles.count) found (\(human(model.largeTotal)))"
+                    )
                 )
                 Spacer()
-                Button("全选") {
+                Button(loc.t("全选", "Select All")) {
                     model.selectedLarge = Set(model.largeFiles.map { $0.url })
                 }
                 .pointerCursor()
                 .disabled(model.largeFiles.isEmpty)
-                Button("取消全选") {
+                Button(loc.t("取消全选", "Deselect All")) {
                     model.selectedLarge.removeAll()
                 }
                 .pointerCursor()
@@ -26,7 +30,7 @@ struct LargeView: View {
                 Button {
                     model.refreshLarge()
                 } label: {
-                    Label("重新扫描", systemImage: "arrow.clockwise")
+                    Label(loc.t("重新扫描", "Rescan"), systemImage: "arrow.clockwise")
                 }
                 .pointerCursor()
                 .disabled(model.isScanning)
@@ -36,8 +40,11 @@ struct LargeView: View {
             if model.largeFiles.isEmpty {
                 EmptyHint(
                     icon: "doc",
-                    title: model.isScanning ? "正在扫描大文件…" : "没有发现大文件",
-                    message: "只扫描桌面、文稿、下载、影片、音乐和图片目录，不进入应用程序包内部。"
+                    title: model.isScanning ? loc.t("正在扫描大文件…", "Scanning for large files…") : loc.t("没有发现大文件", "No large files found"),
+                    message: loc.t(
+                        "只扫描桌面、文稿、下载、影片、音乐和图片目录，不进入应用程序包内部。",
+                        "Scans Desktop, Documents, Downloads, Movies, Music and Pictures; app bundles are skipped."
+                    )
                 )
             } else {
                 List {
@@ -71,7 +78,7 @@ struct LargeView: View {
                             }
                             .buttonStyle(.borderless)
                             .pointerCursor()
-                            .help("在 Finder 中显示")
+                            .help(Text(loc.t("在 Finder 中显示", "Reveal in Finder")))
                         }
                         .padding(.vertical, 2)
                     }
@@ -80,13 +87,16 @@ struct LargeView: View {
             }
 
             HStack {
-                Text("已选 \(model.selectedLarge.count) 个 · \(human(model.selectedLargeSize))")
+                Text(loc.t(
+                    "已选 \(model.selectedLarge.count) 个 · \(human(model.selectedLargeSize))",
+                    "\(model.selectedLarge.count) selected · \(human(model.selectedLargeSize))"
+                ))
                     .foregroundStyle(.secondary)
                 Spacer()
                 Button(role: .destructive) {
                     showConfirm = true
                 } label: {
-                    Label("移到废纸篓", systemImage: "trash")
+                    Label(loc.t("移到废纸篓", "Move to Trash"), systemImage: "trash")
                 }
                 .buttonStyle(.borderedProminent)
                 .pointerCursor()
@@ -94,11 +104,20 @@ struct LargeView: View {
             }
             .padding(16)
         }
-        .alert("确认移除", isPresented: $showConfirm) {
-            Button("移到废纸篓", role: .destructive) { model.cleanLarge() }
-            Button("取消", role: .cancel) {}
+        .alert(Text(loc.t("确认移除", "Confirm Removal")), isPresented: $showConfirm) {
+            Button(role: .destructive) {
+                model.cleanLarge()
+            } label: {
+                Text(loc.t("移到废纸篓", "Move to Trash"))
+            }
+            Button(role: .cancel) {} label: {
+                Text(loc.t("取消", "Cancel"))
+            }
         } message: {
-            Text("将把 \(model.selectedLarge.count) 个文件（\(human(model.selectedLargeSize))）移到废纸篓。")
+            Text(loc.t(
+                "将把 \(model.selectedLarge.count) 个文件（\(human(model.selectedLargeSize))）移到废纸篓。",
+                "\(model.selectedLarge.count) files (\(human(model.selectedLargeSize))) will be moved to the Trash."
+            ))
         }
     }
 }

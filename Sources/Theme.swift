@@ -14,6 +14,14 @@ enum AppearanceMode: String, CaseIterable, Identifiable {
         }
     }
 
+    func title(en: Bool) -> String {
+        switch self {
+        case .system: return en ? "System" : "跟随系统"
+        case .light: return en ? "Light" : "日间"
+        case .dark: return en ? "Dark" : "夜间"
+        }
+    }
+
     var icon: String {
         switch self {
         case .system: return "circle.lefthalf.filled"
@@ -90,13 +98,16 @@ enum MenuBarIcon {
 
 struct PointerCursorModifier: ViewModifier {
     func body(content: Content) -> some View {
-        content.onHover { inside in
-            if inside {
-                NSCursor.pointingHand.set()
-            } else {
-                NSCursor.arrow.set()
+        content
+            .focusable(false)
+            .focusEffectDisabled()
+            .onHover { inside in
+                if inside {
+                    NSCursor.pointingHand.set()
+                } else {
+                    NSCursor.arrow.set()
+                }
             }
-        }
     }
 }
 
@@ -105,4 +116,20 @@ extension View {
     func pointerCursor() -> some View {
         modifier(PointerCursorModifier())
     }
+}
+
+enum AppMeta {
+    static var version: String {
+        (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? ""
+    }
+
+    static var appName: String {
+        L10n.t("托予净化", "TuoYu Cleaner")
+    }
+
+    static var windowTitle: String {
+        version.isEmpty ? appName : "\(appName) v\(version)"
+    }
+
+    static let attribution = "版权所有 © 2026 托予"
 }

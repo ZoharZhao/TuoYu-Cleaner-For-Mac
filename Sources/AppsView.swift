@@ -3,6 +3,7 @@ import AppKit
 
 struct AppsView: View {
     @EnvironmentObject var model: AppModel
+    @EnvironmentObject var loc: LocalizationManager
     @State private var search = ""
     @State private var showConfirm = false
 
@@ -18,12 +19,15 @@ struct AppsView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(alignment: .bottom) {
-                PageHeader(title: "应用卸载", subtitle: "卸载应用并清理关联的缓存、偏好设置与残留文件")
+                PageHeader(
+                    title: loc.t("应用卸载", "Uninstaller"),
+                    subtitle: loc.t("卸载应用并清理关联的缓存、偏好设置与残留文件", "Uninstall apps and remove related caches, preferences and leftovers")
+                )
                 Spacer()
                 Button {
                     model.refreshApps()
                 } label: {
-                    Label("重新扫描", systemImage: "arrow.clockwise")
+                    Label(loc.t("重新扫描", "Rescan"), systemImage: "arrow.clockwise")
                 }
                 .pointerCursor()
                 .disabled(model.isScanning)
@@ -34,7 +38,7 @@ struct AppsView: View {
                 VStack(spacing: 0) {
                     HStack {
                         Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                        TextField("搜索应用", text: $search)
+                        TextField(loc.t("搜索应用", "Search apps"), text: $search)
                             .textFieldStyle(.plain)
                     }
                     .padding(8)
@@ -70,7 +74,11 @@ struct AppsView: View {
                     if let app = model.selectedApp {
                         appDetail(app)
                     } else {
-                        EmptyHint(icon: "square.grid.2x2", title: "选择一个应用", message: "从左侧选择应用查看其关联文件。")
+                        EmptyHint(
+                            icon: "square.grid.2x2",
+                            title: loc.t("选择一个应用", "Select an App"),
+                            message: loc.t("从左侧选择应用查看其关联文件。", "Choose an app on the left to view its related files.")
+                        )
                     }
                 }
                 .frame(minWidth: 480, maxWidth: .infinity, maxHeight: .infinity)
@@ -79,12 +87,21 @@ struct AppsView: View {
         .onChange(of: model.selectedApp) { _, newValue in
             model.appDidChange(newValue)
         }
-        .alert("确认卸载", isPresented: $showConfirm) {
-            Button("卸载", role: .destructive) { model.uninstallSelectedApp() }
-            Button("取消", role: .cancel) {}
+        .alert(Text(loc.t("确认卸载", "Confirm Uninstall")), isPresented: $showConfirm) {
+            Button(role: .destructive) {
+                model.uninstallSelectedApp()
+            } label: {
+                Text(loc.t("卸载", "Uninstall"))
+            }
+            Button(role: .cancel) {} label: {
+                Text(loc.t("取消", "Cancel"))
+            }
         } message: {
             if let app = model.selectedApp {
-                Text("“\(app.name)” 及其选中的 \(model.selectedLeftovers.count) 项残留文件将被移到废纸篓。")
+                Text(loc.t(
+                    "“\(app.name)” 及其选中的 \(model.selectedLeftovers.count) 项残留文件将被移到废纸篓。",
+                    "“\(app.name)” and \(model.selectedLeftovers.count) selected leftover files will be moved to the Trash."
+                ))
             }
         }
     }
@@ -99,10 +116,13 @@ struct AppsView: View {
                         .frame(width: 64, height: 64)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(app.name).font(.title2.bold())
-                        Text("版本 \(app.version.isEmpty ? "未知" : app.version) · \(human(app.size))")
+                        Text(loc.t(
+                            "版本 \(app.version.isEmpty ? loc.t("未知", "Unknown") : app.version) · \(human(app.size))",
+                            "Version \(app.version.isEmpty ? loc.t("未知", "Unknown") : app.version) · \(human(app.size))"
+                        ))
                             .font(.callout)
                             .foregroundStyle(.secondary)
-                        Text(app.bundleID ?? "无 Bundle ID")
+                        Text(app.bundleID ?? loc.t("无 Bundle ID", "No Bundle ID"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .textSelection(.enabled)
@@ -114,13 +134,13 @@ struct AppsView: View {
                     Button {
                         NSWorkspace.shared.activateFileViewerSelecting([app.url])
                     } label: {
-                        Label("在 Finder 中显示", systemImage: "folder")
+                        Label(loc.t("在 Finder 中显示", "Reveal in Finder"), systemImage: "folder")
                     }
                     .pointerCursor()
                     Button {
                         NSWorkspace.shared.open(app.url)
                     } label: {
-                        Label("打开应用", systemImage: "play.circle")
+                        Label(loc.t("打开应用", "Open App"), systemImage: "play.circle")
                     }
                     .pointerCursor()
                 }
@@ -128,15 +148,18 @@ struct AppsView: View {
                 Divider()
 
                 HStack {
-                    Text("关联残留文件").font(.headline)
+                    Text(loc.t("关联残留文件", "Related Leftover Files")).font(.headline)
                     Spacer()
-                    Text("已选 \(model.selectedLeftovers.count) 项 · \(human(model.leftoverSelectedSize))")
+                    Text(loc.t(
+                        "已选 \(model.selectedLeftovers.count) 项 · \(human(model.leftoverSelectedSize))",
+                        "\(model.selectedLeftovers.count) selected · \(human(model.leftoverSelectedSize))"
+                    ))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
 
                 if model.leftovers.isEmpty {
-                    Text("未发现关联残留文件，或正在分析…")
+                    Text(loc.t("未发现关联残留文件，或正在分析…", "No related leftover files found, or still analyzing…"))
                         .foregroundStyle(.secondary)
                 } else {
                     VStack(alignment: .leading, spacing: 6) {
@@ -147,7 +170,7 @@ struct AppsView: View {
                                 }
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(item.url.lastPathComponent).lineLimit(1)
-                                    Text(item.kind + " · " + item.url.deletingLastPathComponent().path)
+                                    Text(loc.leftoverKind(item.kind) + " · " + item.url.deletingLastPathComponent().path)
                                         .font(.caption2)
                                         .foregroundStyle(.secondary)
                                         .lineLimit(1)
@@ -174,7 +197,7 @@ struct AppsView: View {
                     Button(role: .destructive) {
                         showConfirm = true
                     } label: {
-                        Label("卸载应用及所选残留", systemImage: "trash")
+                        Label(loc.t("卸载应用及所选残留", "Uninstall App and Selected Leftovers"), systemImage: "trash")
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)

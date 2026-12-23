@@ -2,22 +2,26 @@ import SwiftUI
 
 struct JunkView: View {
     @EnvironmentObject var model: AppModel
+    @EnvironmentObject var loc: LocalizationManager
     @State private var showConfirm = false
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(alignment: .bottom) {
                 PageHeader(
-                    title: "系统垃圾",
-                    subtitle: "共 \(human(model.junkTotal)) · 已选 \(model.selectedJunk.count) 项（\(human(model.selectedJunkSize))）"
+                    title: loc.t("系统垃圾", "System Junk"),
+                    subtitle: loc.t(
+                        "共 \(human(model.junkTotal)) · 已选 \(model.selectedJunk.count) 项（\(human(model.selectedJunkSize))）",
+                        "\(human(model.junkTotal)) total · \(model.selectedJunk.count) selected (\(human(model.selectedJunkSize)))"
+                    )
                 )
                 Spacer()
-                Button("全选") {
+                Button(loc.t("全选", "Select All")) {
                     model.selectedJunk = Set(model.junkItems.map { $0.id })
                 }
                 .pointerCursor()
                 .disabled(model.junkItems.isEmpty)
-                Button("取消全选") {
+                Button(loc.t("取消全选", "Deselect All")) {
                     model.selectedJunk.removeAll()
                 }
                 .pointerCursor()
@@ -25,7 +29,7 @@ struct JunkView: View {
                 Button {
                     model.smartScan()
                 } label: {
-                    Label("重新扫描", systemImage: "arrow.clockwise")
+                    Label(loc.t("重新扫描", "Rescan"), systemImage: "arrow.clockwise")
                 }
                 .pointerCursor()
                 .disabled(model.isScanning)
@@ -35,8 +39,10 @@ struct JunkView: View {
             if model.junkItems.isEmpty {
                 EmptyHint(
                     icon: model.isScanning ? "arrow.triangle.2.circlepath" : "checkmark.seal",
-                    title: model.isScanning ? "正在扫描…" : "没有发现可清理的项目",
-                    message: model.isScanning ? "请稍候" : "系统看起来很干净，或需要授予完全磁盘访问权限后重新扫描。"
+                    title: model.isScanning ? loc.t("正在扫描…", "Scanning…") : loc.t("没有发现可清理的项目", "Nothing to clean"),
+                    message: model.isScanning
+                        ? loc.t("请稍候", "Please wait")
+                        : loc.t("系统看起来很干净，或需要授予完全磁盘访问权限后重新扫描。", "Your Mac looks clean, or Full Disk Access is needed to scan more locations.")
                 )
             } else {
                 List {
@@ -49,7 +55,7 @@ struct JunkView: View {
                                 }
                             } header: {
                                 HStack {
-                                    Text(cat)
+                                    Text(loc.junkCategory(cat))
                                     Spacer()
                                     Text(human(items.reduce(0) { $0 + $1.size }))
                                         .foregroundStyle(.secondary)
@@ -62,13 +68,16 @@ struct JunkView: View {
             }
 
             HStack {
-                Text("已选 \(model.selectedJunk.count) 项 · \(human(model.selectedJunkSize))")
+                Text(loc.t(
+                    "已选 \(model.selectedJunk.count) 项 · \(human(model.selectedJunkSize))",
+                    "\(model.selectedJunk.count) selected · \(human(model.selectedJunkSize))"
+                ))
                     .foregroundStyle(.secondary)
                 Spacer()
                 Button(role: .destructive) {
                     showConfirm = true
                 } label: {
-                    Label("清理选中项", systemImage: "trash")
+                    Label(loc.t("清理选中项", "Clean Selected"), systemImage: "trash")
                 }
                 .buttonStyle(.borderedProminent)
                 .pointerCursor()
@@ -76,11 +85,20 @@ struct JunkView: View {
             }
             .padding(16)
         }
-        .alert("确认清理", isPresented: $showConfirm) {
-            Button("清理", role: .destructive) { model.cleanJunk() }
-            Button("取消", role: .cancel) {}
+        .alert(Text(loc.t("确认清理", "Confirm Cleanup")), isPresented: $showConfirm) {
+            Button(role: .destructive) {
+                model.cleanJunk()
+            } label: {
+                Text(loc.t("清理", "Clean"))
+            }
+            Button(role: .cancel) {} label: {
+                Text(loc.t("取消", "Cancel"))
+            }
         } message: {
-            Text("将把 \(model.selectedJunk.count) 项（\(human(model.selectedJunkSize))）移到废纸篓；其中“废纸篓”分类的项目会被永久删除。")
+            Text(loc.t(
+                "将把 \(model.selectedJunk.count) 项（\(human(model.selectedJunkSize))）移到废纸篓；其中“废纸篓”分类的项目会被永久删除。",
+                "\(model.selectedJunk.count) items (\(human(model.selectedJunkSize))) will be moved to the Trash; items in the Trash category will be deleted permanently."
+            ))
         }
     }
 }

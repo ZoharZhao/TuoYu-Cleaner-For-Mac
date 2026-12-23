@@ -74,21 +74,21 @@ final class AppModel: ObservableObject {
     func smartScan() {
         guard !isScanning else { return }
         isScanning = true
-        scanProgress = "正在扫描系统垃圾…"
+        scanProgress = L10n.t("正在扫描系统垃圾…", "Scanning system junk…")
         DispatchQueue.global(qos: .userInitiated).async {
             // 分阶段发布结果，避免某个目录等待授权时界面一直为空
             let junk = CleanScanner.scanJunk()
             DispatchQueue.main.async {
                 self.junkItems = junk
                 self.selectedJunk = Set(junk.filter { $0.defaultSelected }.map { $0.id })
-                self.scanProgress = "正在查找大文件…"
+                self.scanProgress = L10n.t("正在查找大文件…", "Looking for large files…")
             }
 
             let large = CleanScanner.scanLargeFiles()
             DispatchQueue.main.async {
                 self.largeFiles = large
                 self.selectedLarge = []
-                self.scanProgress = "正在扫描已安装应用…"
+                self.scanProgress = L10n.t("正在扫描已安装应用…", "Scanning installed apps…")
             }
 
             let apps = CleanScanner.scanApps()
@@ -103,7 +103,7 @@ final class AppModel: ObservableObject {
     func refreshLarge() {
         guard !isScanning else { return }
         isScanning = true
-        scanProgress = "正在查找大文件…"
+        scanProgress = L10n.t("正在查找大文件…", "Looking for large files…")
         DispatchQueue.global(qos: .userInitiated).async {
             let large = CleanScanner.scanLargeFiles()
             DispatchQueue.main.async {
@@ -118,7 +118,7 @@ final class AppModel: ObservableObject {
     func refreshApps() {
         guard !isScanning else { return }
         isScanning = true
-        scanProgress = "正在扫描已安装应用…"
+        scanProgress = L10n.t("正在扫描已安装应用…", "Scanning installed apps…")
         DispatchQueue.global(qos: .userInitiated).async {
             let apps = CleanScanner.scanApps()
             DispatchQueue.main.async {
@@ -134,7 +134,7 @@ final class AppModel: ObservableObject {
         isScanningDups = true
         dupGroups = []
         selectedDups = []
-        dupProgress = "正在收集文件…"
+        dupProgress = L10n.t("正在收集文件…", "Collecting files…")
         DispatchQueue.global(qos: .userInitiated).async {
             let groups = CleanScanner.scanDuplicates { msg in
                 DispatchQueue.main.async { self.dupProgress = msg }
@@ -179,8 +179,8 @@ final class AppModel: ObservableObject {
                 let ids = Set(self.junkItems.map { $0.id })
                 self.selectedJunk = self.selectedJunk.intersection(ids)
                 let bytes = items.filter { removed.contains($0.url) }.reduce(Int64(0)) { $0 + $1.size }
-                var msg = "已清理 \(removed.count) 项，释放 \(human(bytes))"
-                if failed > 0 { msg += "，\(failed) 项失败" }
+                var msg = L10n.t("已清理 \(removed.count) 项，释放 \(human(bytes))", "Cleaned \(removed.count) items, freed \(human(bytes))")
+                if failed > 0 { msg += L10n.t("，\(failed) 项失败", ", \(failed) failed") }
                 self.showToast(msg)
             }
         }
@@ -205,8 +205,8 @@ final class AppModel: ObservableObject {
             DispatchQueue.main.async {
                 self.largeFiles.removeAll { removed.contains($0.url) }
                 self.selectedLarge.subtract(removed)
-                var msg = "已移除 \(removed.count) 个文件，释放 \(human(bytes))"
-                if failed > 0 { msg += "，\(failed) 个失败" }
+                var msg = L10n.t("已移除 \(removed.count) 个文件，释放 \(human(bytes))", "Removed \(removed.count) files, freed \(human(bytes))")
+                if failed > 0 { msg += L10n.t("，\(failed) 个失败", ", \(failed) failed") }
                 self.showToast(msg)
             }
         }
@@ -235,8 +235,8 @@ final class AppModel: ObservableObject {
                     return DupGroup(size: g.size, files: remain)
                 }
                 self.selectedDups.subtract(removed)
-                var msg = "已移除 \(removed.count) 个副本，释放 \(human(bytes))"
-                if failed > 0 { msg += "，\(failed) 个失败" }
+                var msg = L10n.t("已移除 \(removed.count) 个副本，释放 \(human(bytes))", "Removed \(removed.count) duplicates, freed \(human(bytes))")
+                if failed > 0 { msg += L10n.t("，\(failed) 个失败", ", \(failed) failed") }
                 self.showToast(msg)
             }
         }
@@ -263,7 +263,7 @@ final class AppModel: ObservableObject {
         if let bid = app.bundleID, !bid.isEmpty {
             let running = NSWorkspace.shared.runningApplications.contains { $0.bundleIdentifier == bid }
             if running {
-                alertMessage = "“\(app.name)” 正在运行，请先退出后再卸载。"
+                alertMessage = L10n.t("“\(app.name)” 正在运行，请先退出后再卸载。", "“\(app.name)” is running. Quit it before uninstalling.")
                 return
             }
         }
@@ -283,7 +283,7 @@ final class AppModel: ObservableObject {
             }
             DispatchQueue.main.async {
                 if removedCount == 0 {
-                    self.alertMessage = "未能卸载 “\(app.name)”，请检查权限或确认应用已退出。"
+                    self.alertMessage = L10n.t("未能卸载 “\(app.name)”，请检查权限或确认应用已退出。", "Couldn’t uninstall “\(app.name)”. Check permissions or make sure the app has quit.")
                     return
                 }
                 if self.selectedApp?.id == app.id {
@@ -292,8 +292,8 @@ final class AppModel: ObservableObject {
                     self.selectedLeftovers = []
                 }
                 self.apps.removeAll { $0.id == app.id }
-                var msg = "已卸载 “\(app.name)”"
-                if failed > 0 { msg += "（\(failed) 项未能移除）" }
+                var msg = L10n.t("已卸载 “\(app.name)”", "Uninstalled “\(app.name)”")
+                if failed > 0 { msg += L10n.t("（\(failed) 项未能移除）", " (\(failed) couldn’t be removed)") }
                 self.showToast(msg)
             }
         }

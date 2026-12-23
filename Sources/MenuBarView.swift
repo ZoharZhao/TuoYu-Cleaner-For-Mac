@@ -3,6 +3,7 @@ import AppKit
 
 struct MenuBarView: View {
     @EnvironmentObject var model: MenuBarModel
+    @EnvironmentObject var loc: LocalizationManager
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismiss) private var dismissPanel
     @State private var quitHover = false
@@ -18,9 +19,9 @@ struct MenuBarView: View {
 
     private var pressureLabel: String {
         switch model.pressureLevel {
-        case 2: return "压力偏高"
-        case 4: return "压力紧张"
-        default: return "压力正常"
+        case 2: return loc.t("压力偏高", "High Pressure")
+        case 4: return loc.t("压力紧张", "Critical Pressure")
+        default: return loc.t("压力正常", "Pressure Normal")
         }
     }
 
@@ -38,6 +39,11 @@ struct MenuBarView: View {
             Divider()
             openWindowButton
             quitButton
+
+            Text(AppMeta.attribution)
+                .font(.system(size: 10))
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .center)
         }
         .padding(14)
         .frame(width: 344)
@@ -53,7 +59,7 @@ struct MenuBarView: View {
     private var memorySection: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                Text("内存占用").font(.headline)
+                Text(loc.t("内存占用", "Memory Usage")).font(.headline)
                 Spacer()
                 Text(String(format: "%.1f%%", model.memoryPercent))
                     .font(.system(size: 13, weight: .semibold, design: .rounded))
@@ -66,9 +72,9 @@ struct MenuBarView: View {
             MemoryGraphView(history: model.memoryHistory, color: pressureColor)
                 .frame(height: 64)
             HStack {
-                Text("已用 \(humanBinary(Int64(model.memoryUsed))) / 共 \(humanBinary(Int64(model.memoryTotal)))")
+                Text(loc.t("已用 \(humanBinary(Int64(model.memoryUsed))) / 共 \(humanBinary(Int64(model.memoryTotal)))", "Used \(humanBinary(Int64(model.memoryUsed))) / \(humanBinary(Int64(model.memoryTotal)))"))
                 Spacer()
-                Text("已压缩 \(humanBinary(Int64(model.memoryCompressed)))")
+                Text(loc.t("已压缩 \(humanBinary(Int64(model.memoryCompressed)))", "Compressed \(humanBinary(Int64(model.memoryCompressed)))"))
             }
             .font(.caption)
             .foregroundStyle(.secondary)
@@ -77,13 +83,13 @@ struct MenuBarView: View {
 
     private var diskSection: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Label("磁盘可用", systemImage: "internaldrive")
+            Label(loc.t("磁盘可用", "Disk Free"), systemImage: "internaldrive")
                 .font(.caption)
                 .foregroundStyle(.secondary)
             Text(human(model.diskFree))
                 .font(.system(size: 16, weight: .bold, design: .rounded))
                 .monospacedDigit()
-            Text("共 \(human(model.diskTotal))")
+            Text(loc.t("共 \(human(model.diskTotal))", "Total \(human(model.diskTotal))"))
                 .font(.caption2)
                 .foregroundStyle(.secondary)
         }
@@ -92,7 +98,7 @@ struct MenuBarView: View {
 
     private var networkSection: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Label("实时网速", systemImage: "network")
+            Label(loc.t("实时网速", "Network Speed"), systemImage: "network")
                 .font(.caption)
                 .foregroundStyle(.secondary)
             HStack(spacing: 4) {
@@ -112,15 +118,15 @@ struct MenuBarView: View {
     private var appsSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("应用内存占用").font(.headline)
+                Text(loc.t("应用内存占用", "App Memory Usage")).font(.headline)
                 Spacer()
-                Text("\(model.appUsages.count) 个运行中")
+                Text(loc.t("\(model.appUsages.count) 个运行中", "\(model.appUsages.count) running"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
 
             if model.appUsages.isEmpty {
-                Text("正在读取进程信息…")
+                Text(loc.t("正在读取进程信息…", "Reading processes…"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, minHeight: 140, alignment: .center)
@@ -140,7 +146,7 @@ struct MenuBarView: View {
 
     private func openMainWindow() {
         NSApp.activate(ignoringOtherApps: true)
-        if let window = NSApp.windows.first(where: { $0.title == "托予净化" && $0.styleMask.contains(.titled) }) {
+        if let window = NSApp.windows.first(where: { ($0.title.hasPrefix("托予净化") || $0.title.hasPrefix("TuoYu Cleaner")) && $0.styleMask.contains(.titled) }) {
             if window.isMiniaturized { window.deminiaturize(nil) }
             window.makeKeyAndOrderFront(nil)
         } else {
@@ -155,7 +161,7 @@ struct MenuBarView: View {
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: "macwindow")
-                Text("打开面板")
+                Text(loc.t("打开面板", "Open Dashboard"))
                 Spacer()
             }
             .padding(.vertical, 6)
@@ -186,7 +192,7 @@ struct MenuBarView: View {
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: "power")
-                Text("退出托予净化")
+                Text(loc.t("退出托予净化", "Quit TuoYu Cleaner"))
                 Spacer()
             }
             .padding(.vertical, 6)
@@ -223,6 +229,7 @@ struct MenuBarView: View {
 
 struct AppUsageRow: View {
     @EnvironmentObject var model: MenuBarModel
+    @EnvironmentObject var loc: LocalizationManager
     let usage: AppUsage
     @State private var rowHover = false
     @State private var buttonHover = false
@@ -245,7 +252,7 @@ struct AppUsageRow: View {
             Button {
                 showConfirm = true
             } label: {
-                Text("强退")
+                Text(loc.t("强退", "Force Quit"))
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(.red)
                     .padding(.horizontal, 9)
@@ -291,6 +298,7 @@ struct AppUsageRow: View {
 }
 
 struct ForceQuitPopconfirm: View {
+    @EnvironmentObject var loc: LocalizationManager
     let usage: AppUsage
     let onConfirm: () -> Void
     let onCancel: () -> Void
@@ -302,25 +310,29 @@ struct ForceQuitPopconfirm: View {
                     .foregroundStyle(.orange)
                     .font(.system(size: 14))
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("强制退出“\(usage.name)”？")
+                    Text(loc.t("强制退出“\(usage.name)”？", "Force quit “\(usage.name)”?"))
                         .font(.system(size: 12, weight: .semibold))
                         .lineLimit(2)
-                    Text("未保存的数据可能会丢失。")
+                    Text(loc.t("未保存的数据可能会丢失。", "Unsaved data may be lost."))
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                 }
             }
             HStack(spacing: 8) {
                 Spacer()
-                Button("取消") {
+                Button {
                     onCancel()
+                } label: {
+                    Text(loc.t("取消", "Cancel"))
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
                 .pointerCursor()
 
-                Button("确定强退") {
+                Button {
                     onConfirm()
+                } label: {
+                    Text(loc.t("确定强退", "Force Quit"))
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(.red)

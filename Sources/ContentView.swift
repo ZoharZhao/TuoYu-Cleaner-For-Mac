@@ -6,6 +6,7 @@ struct TuoYuCleanerApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var model = AppModel()
     @StateObject private var menuModel = MenuBarModel()
+    @StateObject private var loc = LocalizationManager()
 
     init() {
         if CommandLine.arguments.contains("--selftest") {
@@ -48,9 +49,10 @@ struct TuoYuCleanerApp: App {
     }
 
     var body: some Scene {
-        WindowGroup("托予净化", id: "main") {
+        WindowGroup(LocalizedStringKey(AppMeta.windowTitle), id: "main") {
             ContentView()
                 .environmentObject(model)
+                .environmentObject(loc)
                 .frame(minWidth: 1000, minHeight: 660)
         }
         .commands {
@@ -60,12 +62,13 @@ struct TuoYuCleanerApp: App {
         MenuBarExtra {
             MenuBarView()
                 .environmentObject(menuModel)
+                .environmentObject(loc)
         } label: {
             Image(nsImage: MenuBarIcon.image)
                 .resizable()
                 .interpolation(.high)
                 .frame(width: 18, height: 18)
-                .accessibilityLabel("托予净化")
+                .accessibilityLabel(loc.appName)
         }
         .menuBarExtraStyle(.window)
     }
@@ -76,13 +79,13 @@ enum SidebarTab: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var title: String {
+    func title(_ loc: LocalizationManager) -> String {
         switch self {
-        case .smart: return "概览"
-        case .junk: return "系统垃圾"
-        case .large: return "大文件"
-        case .duplicates: return "重复文件"
-        case .apps: return "应用卸载"
+        case .smart: return loc.t("概览", "Overview")
+        case .junk: return loc.t("系统垃圾", "System Junk")
+        case .large: return loc.t("大文件", "Large Files")
+        case .duplicates: return loc.t("重复文件", "Duplicates")
+        case .apps: return loc.t("应用卸载", "Uninstaller")
         }
     }
 
@@ -99,6 +102,7 @@ enum SidebarTab: String, CaseIterable, Identifiable {
 
 struct ContentView: View {
     @EnvironmentObject var model: AppModel
+    @EnvironmentObject var loc: LocalizationManager
     @Environment(\.colorScheme) private var colorScheme
     @AppStorage("appearanceMode") private var appearanceRaw = AppearanceMode.system.rawValue
     @State private var tab: SidebarTab = .smart
@@ -114,21 +118,30 @@ struct ContentView: View {
         HStack(spacing: 0) {
             SidebarView(tab: $tab, appearance: appearance)
             Divider()
-            Group {
-                switch tab {
-                case .smart:
-                    SmartView(tab: $tab)
-                case .junk:
-                    JunkView()
-                case .large:
-                    LargeView()
-                case .duplicates:
-                    DuplicatesView()
-                case .apps:
-                    AppsView()
+            VStack(spacing: 0) {
+                Group {
+                    switch tab {
+                    case .smart:
+                        SmartView(tab: $tab)
+                    case .junk:
+                        JunkView()
+                    case .large:
+                        LargeView()
+                    case .duplicates:
+                        DuplicatesView()
+                    case .apps:
+                        AppsView()
+                    }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                Divider()
+                Text(AppMeta.attribution)
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.vertical, 7)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .overlay(alignment: .bottom) {
             if let msg = model.toast {
@@ -143,17 +156,23 @@ struct ContentView: View {
             }
         }
         .animation(.easeInOut(duration: 0.2), value: model.toast)
-        .alert("提示", isPresented: Binding(
+        .alert(Text(loc.t("提示", "Notice")), isPresented: Binding(
             get: { model.alertMessage != nil },
             set: { if !$0 { model.alertMessage = nil } }
         )) {
-            Button("好", role: .cancel) { model.alertMessage = nil }
+            Button {
+                model.alertMessage = nil
+            } label: {
+                Text(loc.t("好", "OK"))
+            }
         } message: {
             Text(model.alertMessage ?? "")
         }
         .onAppear {
             (AppearanceMode(rawValue: appearanceRaw) ?? .system).apply()
             AppIconLoader.apply(for: colorScheme)
+            loc.applyToApp()
+            DispatchQueue.main.async { loc.applyToApp() }
             if !model.didScan {
                 model.didScan = true
                 model.smartScan()
@@ -165,10 +184,14 @@ struct ContentView: View {
         .onChange(of: colorScheme) { _, newValue in
             AppIconLoader.apply(for: newValue)
         }
+        .onChange(of: loc.language) { _, _ in
+            DispatchQueue.main.async { loc.applyToApp() }
+        }
     }
 }
 
 struct SidebarView: View {
+    @EnvironmentObject var loc: LocalizationManager
     @Environment(\.colorScheme) private var colorScheme
     @Binding var tab: SidebarTab
     @Binding var appearance: AppearanceMode
@@ -178,8 +201,11 @@ struct SidebarView: View {
             HStack(spacing: 10) {
                 AppBrandIcon()
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("托予净化").font(.headline)
-                    Text("TuoYu Cleaner").font(.caption).foregroundStyle(.secondary)
+                    Text(loc.windowTitle)
+                        .font(.headline)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                    Text(loc.otherName).font(.caption).foregroundStyle(.secondary)
                 }
             }
             .padding(.horizontal, 16)
@@ -192,7 +218,7 @@ struct SidebarView: View {
                 } label: {
                     HStack(spacing: 10) {
                         Image(systemName: t.icon).frame(width: 22)
-                        Text(t.title)
+                        Text(t.title(loc))
                         Spacer()
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -221,23 +247,47 @@ struct SidebarView: View {
 
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
-                    Text("外观")
+                    Text(loc.t("主题", "Theme"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                    Picker("外观", selection: $appearance) {
+                        .frame(width: 52, alignment: .leading)
+                    Picker("主题", selection: $appearance) {
                         ForEach(AppearanceMode.allCases) { mode in
-                            Text(mode.title).tag(mode)
+                            Text(mode.title(en: loc.isEnglish)).tag(mode)
                         }
                     }
                     .labelsHidden()
                     .pickerStyle(.menu)
+                    .frame(width: 124, alignment: .leading)
+                    .focusable(false)
+                    .focusEffectDisabled()
                     .pointerCursor()
                 }
-                Text("所有清理默认移入废纸篓，可随时恢复。\n“废纸篓”分类会永久删除。")
+                HStack(spacing: 8) {
+                    Text(loc.t("语言", "Language"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 52, alignment: .leading)
+                    Picker("语言", selection: $loc.language) {
+                        ForEach(AppLanguage.allCases) { lang in
+                            Text(lang.nativeTitle).tag(lang)
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .frame(width: 124, alignment: .leading)
+                    .focusable(false)
+                    .focusEffectDisabled()
+                    .pointerCursor()
+                }
+                Text(loc.t(
+                    "所有清理默认移入废纸篓，可随时恢复。\n“废纸篓”分类会永久删除。",
+                    "Cleanups move items to the Trash and can be restored.\nItems in “Trash” are deleted permanently."
+                ))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 12)
             .padding(.bottom, 14)
         }
         .frame(width: 210)
@@ -247,18 +297,22 @@ struct SidebarView: View {
 
 struct SmartView: View {
     @EnvironmentObject var model: AppModel
+    @EnvironmentObject var loc: LocalizationManager
     @Binding var tab: SidebarTab
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 HStack(alignment: .bottom) {
-                    PageHeader(title: "概览", subtitle: "TuoYu Cleaner · 本地运行的 macOS 清理工具")
+                    PageHeader(
+                        title: loc.t("概览", "Overview"),
+                        subtitle: loc.t("TuoYu Cleaner · 本地运行的 macOS 清理工具", "TuoYu Cleaner · Local macOS cleanup tool")
+                    )
                     Spacer()
                     Button {
                         model.smartScan()
                     } label: {
-                        Label(model.isScanning ? "扫描中…" : "开始扫描", systemImage: "magnifyingglass")
+                        Label(model.isScanning ? loc.t("扫描中…", "Scanning…") : loc.t("开始扫描", "Start Scan"), systemImage: "magnifyingglass")
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
@@ -274,30 +328,69 @@ struct SmartView: View {
                 }
 
                 HStack(spacing: 14) {
-                    StatCard(title: "系统垃圾", value: human(model.junkTotal), subtitle: "\(model.junkItems.count) 项可清理", icon: "trash.fill", color: .orange) {
+                    StatCard(
+                        title: loc.t("系统垃圾", "System Junk"),
+                        value: human(model.junkTotal),
+                        subtitle: loc.t("\(model.junkItems.count) 项可清理", "\(model.junkItems.count) items to clean"),
+                        icon: "trash.fill",
+                        color: .orange
+                    ) {
                         tab = .junk
                     }
-                    StatCard(title: "大文件", value: human(model.largeTotal), subtitle: "\(model.largeFiles.count) 个文件", icon: "doc.fill", color: .blue) {
+                    StatCard(
+                        title: loc.t("大文件", "Large Files"),
+                        value: human(model.largeTotal),
+                        subtitle: loc.t("\(model.largeFiles.count) 个文件", "\(model.largeFiles.count) files"),
+                        icon: "doc.fill",
+                        color: .blue
+                    ) {
                         tab = .large
                     }
-                    StatCard(title: "重复文件", value: human(model.duplicateWasted), subtitle: model.dupGroups.isEmpty ? "尚未扫描" : "\(model.dupGroups.count) 组", icon: "doc.on.doc.fill", color: .purple) {
+                    StatCard(
+                        title: loc.t("重复文件", "Duplicates"),
+                        value: human(model.duplicateWasted),
+                        subtitle: model.dupGroups.isEmpty ? loc.t("尚未扫描", "Not scanned yet") : loc.t("\(model.dupGroups.count) 组", "\(model.dupGroups.count) groups"),
+                        icon: "doc.on.doc.fill",
+                        color: .purple
+                    ) {
                         tab = .duplicates
                         if model.dupGroups.isEmpty && !model.isScanningDups {
                             model.startDupScan()
                         }
                     }
-                    StatCard(title: "已安装应用", value: "\(model.apps.count)", subtitle: "可卸载并清理残留", icon: "square.grid.2x2.fill", color: .green) {
+                    StatCard(
+                        title: loc.t("已安装应用", "Installed Apps"),
+                        value: "\(model.apps.count)",
+                        subtitle: loc.t("可卸载并清理残留", "Uninstall and remove leftovers"),
+                        icon: "square.grid.2x2.fill",
+                        color: .green
+                    ) {
                         tab = .apps
                     }
                 }
 
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("功能说明").font(.headline)
-                    Text("• 系统垃圾：用户缓存、应用日志、崩溃报告、Xcode 派生数据、模拟器缓存、iOS 备份、旧下载与废纸篓。")
-                    Text("• 大文件：查找 100 MB 以上的文件，可一键移到废纸篓。")
-                    Text("• 重复文件：先按大小分组，再用 SHA-256 校验内容，默认保留每组中最早修改的文件。")
-                    Text("• 应用卸载：列出 /Applications 与 ~/Applications 中的应用，并匹配 ~/Library 下关联的缓存、偏好设置、容器与支持文件。")
-                    Text("• 安全策略：默认只移入废纸篓；废纸篓分类与清空操作为永久删除，执行前会二次确认。")
+                    Text(loc.t("功能说明", "Features")).font(.headline)
+                    Text(loc.t(
+                        "• 系统垃圾：用户缓存、应用日志、崩溃报告、Xcode 派生数据、模拟器缓存、iOS 备份、旧下载与废纸篓。",
+                        "• System Junk: user caches, app logs, crash reports, Xcode Derived Data, simulator caches, iOS backups, old downloads and Trash."
+                    ))
+                    Text(loc.t(
+                        "• 大文件：查找 100 MB 以上的文件，可一键移到废纸篓。",
+                        "• Large Files: find files over 100 MB and move them to the Trash in one click."
+                    ))
+                    Text(loc.t(
+                        "• 重复文件：先按大小分组，再用 SHA-256 校验内容，默认保留每组中最早修改的文件。",
+                        "• Duplicates: group by size and verify with SHA-256; the oldest file in each group is kept by default."
+                    ))
+                    Text(loc.t(
+                        "• 应用卸载：列出 /Applications 与 ~/Applications 中的应用，并匹配 ~/Library 下关联的缓存、偏好设置、容器与支持文件。",
+                        "• Uninstaller: lists apps in /Applications and ~/Applications and finds related caches, preferences, containers and support files in ~/Library."
+                    ))
+                    Text(loc.t(
+                        "• 安全策略：默认只移入废纸篓；废纸篓分类与清空操作为永久删除，执行前会二次确认。",
+                        "• Safety: cleanups move items to the Trash by default; emptying Trash is permanent and asks for confirmation."
+                    ))
                 }
                 .font(.callout)
                 .foregroundStyle(.secondary)
@@ -309,8 +402,11 @@ struct SmartView: View {
                 )
 
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("权限说明").font(.headline)
-                    Text("扫描桌面、文稿、下载等受保护目录时，macOS 会弹出隐私授权提示。若某些目录扫描不到内容，可在“系统设置 → 隐私与安全性 → 完全磁盘访问权限”中为“托予净化”打开权限后重新扫描。")
+                    Text(loc.t("权限说明", "Permissions")).font(.headline)
+                    Text(loc.t(
+                        "扫描桌面、文稿、下载等受保护目录时，macOS 会弹出隐私授权提示。若某些目录扫描不到内容，可在“系统设置 → 隐私与安全性 → 完全磁盘访问权限”中为“托予净化”打开权限后重新扫描。",
+                        "When scanning protected folders such as Desktop, Documents and Downloads, macOS shows a privacy prompt. If a folder cannot be scanned, enable “TuoYu Cleaner” under System Settings → Privacy & Security → Full Disk Access and scan again."
+                    ))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }

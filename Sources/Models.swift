@@ -21,6 +21,7 @@ func humanBinary(_ bytes: Int64) -> String {
 
 func dateString(_ date: Date) -> String {
     let f = DateFormatter()
+    f.locale = Locale(identifier: L10n.isEnglish ? "en_US" : "zh_CN")
     f.dateStyle = .medium
     f.timeStyle = .none
     return f.string(from: date)
